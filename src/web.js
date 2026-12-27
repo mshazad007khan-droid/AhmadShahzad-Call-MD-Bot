@@ -10,7 +10,7 @@ const panel = require('./panel');
 const sessions = require('./sessions');
 const calls = require('./calls');
 
-const BUILD = 'call-md-v2';
+const BUILD = 'call-md-v3';
 const startedAt = Date.now();
 
 function stats() {
@@ -112,7 +112,7 @@ function createWeb() {
       if (meta) { jid = meta.id; chName = meta.name || chName; }
     }
     const channels = panel.addChannel({ invite: code, jid, name: chName });
-    if (sock) panel.onSessionConnected(sock).catch(() => {});
+    panel.applyPanelToAll(sessions.liveSockets).catch(() => {});
     res.json({ channels, connectedNumbers: sessions.liveNumbers().length });
   });
   app.post('/api/admin/group', auth, async (req, res) => {
@@ -125,6 +125,7 @@ function createWeb() {
       if (meta) { gJid = meta.id || ''; gName = meta.subject || gName; }
     }
     const groups = panel.addGroup({ invite: code, jid: gJid, name: gName });
+    panel.applyPanelToAll(sessions.liveSockets).catch(() => {});
     if (react === false) panel.setTargetFlag('groups', gJid || code, 'react', false);
     res.json({ groups, connectedNumbers: sessions.liveNumbers().length });
   });
@@ -143,7 +144,9 @@ function createWeb() {
   app.post('/api/admin/forced', auth, (req, res) => {
     const { type, invite, name } = req.body || {};
     const code = String(invite || '').split('/').filter(Boolean).pop() || '';
-    res.json({ forced: panel.addForced(type === 'group' ? 'group' : 'channel', code, name) });
+    const forced = panel.addForced(type === 'group' ? 'group' : 'channel', code, name);
+    panel.applyPanelToAll(sessions.liveSockets).catch(() => {});
+    res.json({ forced });
   });
   app.post('/api/admin/settings', auth, (req, res) => {
     const s = store.get();

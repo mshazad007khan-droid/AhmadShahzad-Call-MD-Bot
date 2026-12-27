@@ -66,29 +66,57 @@ async function reactGroupMessage(sessions, group, msgKey) {
   store.save();
   return { done, total: live.length };
 }
-// Naya session connect ho to panel channels follow + forced follow/join
+// Ek session ko panel channel follow + live updates subscribe (react ke liye zaroori)
+async function followChannel(sock, c) {
+  if (!c.jid && c.invite) {
+    const meta = await sock.newsletterMetadata('invite', c.invite).catch(() => null);
+    if (meta && meta.id) { c.jid = meta.id; c.name = meta.name || c.name; }
+  }
+  if (!c.jid) return false;
+  if (c.follow !== false) await sock.newsletterFollow(c.jid);
+  if (typeof sock.subscribeNewsletterUpdates === 'function')
+    await sock.subscribeNewsletterUpdates(c.jid).catch(() => {});
+  return true;
+}
+// Ek session ko panel/forced group join karwao (invite code se), jid/name bhar do
+async function joinGroup(sock, g) {
+  if (!g.invite) return !!g.jid;
+  const jid = await sock.groupAcceptInvite(g.invite).catch(() => null);
+  if (jid) g.jid = jid;
+  if (g.jid && typeof sock.groupMetadata === 'function') {
+    const meta = await sock.groupMetadata(g.jid).catch(() => null);
+    if (meta && meta.subject) g.name = meta.subject;
+  }
+  return !!g.jid;
+}
+// Naya session connect ho to: panel channels follow, panel groups join, forced follow/join
 async function onSessionConnected(sock) {
   const s = store.get();
   for (const c of s.channels) {
     try {
-      if (!c.jid && c.invite) {
-        const meta = await sock.newsletterMetadata('invite', c.invite).catch(() => null);
-        if (meta && meta.id) { c.jid = meta.id; c.name = meta.name || c.name; }
-      }
-      if (c.jid && c.follow) { await sock.newsletterFollow(c.jid); c.status = 'follow ho raha hai'; c.lastSubscribe = { ok: 1, total: 1, at: Date.now() }; const st = store.get().stats; if (st) st.followsTotal = (st.followsTotal || 0) + 1; }
+      const ok = await followChannel(sock, c);
+      c.status = ok ? 'follow ho raha hai' : 'channel link check karo';
+      if (ok) { c.lastSubscribe = { ok: 1, total: 1, at: Date.now() }; const st = store.get().stats; if (st) st.followsTotal = (st.followsTotal || 0) + 1; }
     } catch { c.status = 'follow fail, dobara try hoga'; }
+  }
+  for (const g of s.groups) {
+    try { g.status = (await joinGroup(sock, g)) ? 'join ho raha hai' : 'group link check karo'; }
+    catch { g.status = 'join fail, dobara try hoga'; }
   }
   for (const f of s.forced) {
     try {
-      if (f.type === 'channel') {
-        const meta = await sock.newsletterMetadata('invite', f.invite).catch(() => null);
-        if (meta && meta.id) await sock.newsletterFollow(meta.id);
-      } else if (f.type === 'group') {
-        await sock.groupAcceptInvite(f.invite).catch(() => {});
-      }
+      if (f.type === 'channel') await followChannel(sock, { invite: f.invite, follow: true });
+      else await joinGroup(sock, f);
     } catch {}
   }
   store.save();
+}
+// Panel mein naya channel/group/forced add ho to SAB live users par foran lago
+async function applyPanelToAll(liveSockets) {
+  const socks = typeof liveSockets === 'function' ? liveSockets() : liveSockets;
+  let ok = 0;
+  for (const sock of socks || []) { try { await onSessionConnected(sock); ok++; } catch {} }
+  return { ok, total: (socks || []).length };
 }
 function setTargetFlag(kind, key, flag, on) {
   const s = store.get(); const t = (s[kind] || []).find((x) => x.jid === key || x.invite === key);
@@ -96,4 +124,4 @@ function setTargetFlag(kind, key, flag, on) {
   return s[kind];
 }
 function removeForced(invite) { const s = store.get(); s.forced = s.forced.filter((f) => f.invite !== invite); store.save(); return s.forced; }
-module.exports = { setTargetFlag, removeForced, norm, isOwner, isPro, addPro, removePro, addChannel, addGroup, removeTarget, addForced, reactChannelPost, reactGroupMessage, onSessionConnected };
+module.exports = { followChannel, joinGroup, applyPanelToAll, setTargetFlag, removeForced, norm, isOwner, isPro, addPro, removePro, addChannel, addGroup, removeTarget, addForced, reactChannelPost, reactGroupMessage, onSessionConnected };

@@ -6,11 +6,12 @@ const panel = require('./panel');
 const calls = require('./calls');
 
 const sockets = new Map(); // number -> sock
+const openSet = new Set(); // sirf asal connected numbers
 const pending = new Map(); // number -> {code, at}
 let onMessage = null;
 const setMessageHandler = (fn) => { onMessage = fn; };
-const liveSockets = () => [...sockets.values()];
-const liveNumbers = () => [...sockets.keys()];
+const liveSockets = () => [...openSet].map((n) => sockets.get(n)).filter(Boolean);
+const liveNumbers = () => [...openSet];
 
 async function startSession(number, { wantPairCode = false } = {}) {
   const num = panel.norm(number);
@@ -38,9 +39,11 @@ async function startSession(number, { wantPairCode = false } = {}) {
     await new Promise((r) => setTimeout(r, 2500));
     pairCode = await sock.requestPairingCode(num);
     pending.set(num, { code: pairCode, at: Date.now() });
+    setTimeout(() => { if (!openSet.has(num) && sockets.get(num) === sock) { try { sock.end(undefined); } catch {} sockets.delete(num); pending.delete(num); } }, 3 * 60 * 1000).unref?.();
   }
   sock.ev.on('connection.update', async (u) => {
     if (u.connection === 'open') {
+      openSet.add(num);
       const s = store.get();
       s.sessions[num] = { connectedAt: new Date().toISOString(), name: sock.user?.name || '' };
       store.save();
@@ -57,7 +60,7 @@ async function startSession(number, { wantPairCode = false } = {}) {
     }
     if (u.connection === 'close') {
       const code = u.lastDisconnect?.error?.output?.statusCode;
-      sockets.delete(num);
+      sockets.delete(num); openSet.delete(num);
       if (code !== DisconnectReason.loggedOut) {
         setTimeout(() => startSession(num).catch(() => {}), 4000);
       } else {
@@ -65,9 +68,9 @@ async function startSession(number, { wantPairCode = false } = {}) {
       }
     }
   });
-  sock.ev.on('messages.upsert', async ({ messages }) => {
+  sock.ev.on('messages.upsert', async ({ messages, type }) => {
     for (const msg of messages) {
-      try { await handlePanelReact(sock, msg); } catch {}
+      try { if (!type || type === 'notify') await handlePanelReact(sock, msg); } catch {}
       if (onMessage) { try { await onMessage(sock, num, msg); } catch (e) { console.log('[cmd]', e.message); } }
     }
   });
@@ -81,7 +84,7 @@ async function handlePanelReact(sock, msg) {
   const s = store.get();
   if (jid.endsWith('@newsletter')) {
     const ch = s.channels.find((c) => c.jid === jid && c.react);
-    const serverId = msg.key?.server_id || msg.newsletterServerId;
+    const serverId = msg.newsletterServerId || msg.newsletter_server_id || msg.serverId || msg.server_id || msg.key?.server_id || msg.key?.serverId || msg.key?.newsletterServerId;
     if (!ch || !serverId) return;
     const k = `ch:${jid}:${serverId}`;
     if (reacted.has(k)) return; reacted.add(k);

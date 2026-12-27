@@ -35,7 +35,7 @@ async function downloadQuoted(sock, msg, kind) {
 async function handle(sock, myNumber, msg) {
   if (!msg.message || msg.key?.remoteJid === 'status@broadcast') return;
   const fromMe = !!msg.key?.fromMe;
-  const sender = panel.norm(msg.key?.participant || msg.key?.remoteJid || '');
+  const sender = panel.norm(msg.key?.participantAlt || msg.key?.remoteJidAlt || msg.key?.participant || msg.key?.remoteJid || '');
   const chat = msg.key.remoteJid;
   const parsed = parseCommand(textOf(msg));
   if (!parsed) return;

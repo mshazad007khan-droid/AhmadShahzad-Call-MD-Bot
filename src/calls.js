@@ -49,7 +49,7 @@ function placeCall({ sock, fromNumber, toNumber, video, mediaPath, audioPath }) 
       active = null;
       janitor();
       // media temp 10 minute baad saaf, bot ko farq nahi
-      setTimeout(() => { for (const p of [mediaPath, audioPath]) { try { if (p && p.includes('vc-')) fs.unlinkSync(p); } catch {} } janitor(); }, 10 * 60 * 1000).unref?.();
+      setTimeout(() => { for (const p of [mediaPath, audioPath]) { try { if (p) fs.unlinkSync(p); } catch {} } janitor(); }, 10 * 60 * 1000).unref?.();
     }
     return { ok: true };
   };
@@ -67,7 +67,9 @@ function endCall(fromNumber) {
 }
 
 // Incoming call auto-answer (admin/PRO setting), greeting voice/video
+const watched = new WeakSet();
 function watchIncoming(sock, ownerNumber) {
+  if (watched.has(sock)) return; watched.add(sock);
   loadVoip().then((voip) => {
     const calls = voip.createCallManager(sock);
     calls.on('incoming', async (offer) => {

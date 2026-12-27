@@ -58,9 +58,9 @@ const { filterFor } = require('../src/voice');
   const pairHtml = fs.readFileSync(__dirname + '/../public/index.html', 'utf8');
   assert.ok(!/admin/i.test(pairHtml), 'pair site par admin zikar nahi hona chahiye');
   const adminHtml = fs.readFileSync(__dirname + '/../public/admin.html', 'utf8');
-  assert.ok(adminHtml.includes('call-md-v2') && adminHtml.includes('Hisaab') && adminHtml.includes('PRO Users'));
+  assert.ok(adminHtml.includes('call-md-v3') && adminHtml.includes('Hisaab') && adminHtml.includes('PRO Users'));
   const { createWeb, BUILD, tokenOk } = require('../src/web');
-  assert.strictEqual(BUILD, 'call-md-v2');
+  assert.strictEqual(BUILD, 'call-md-v3');
   assert.strictEqual(tokenOk('test-token-123'), true);
   assert.strictEqual(tokenOk('ghalat'), false);
   assert.strictEqual(tokenOk(''), false);
@@ -75,14 +75,44 @@ const { filterFor } = require('../src/voice');
   const good = await fetch(base + '/api/admin/state', { headers: { 'x-admin-token': 'test-token-123' } });
   assert.strictEqual(good.status, 200);
   const state = await good.json();
-  assert.strictEqual(state.build, 'call-md-v2');
+  assert.strictEqual(state.build, 'call-md-v3');
   assert.strictEqual(state.stats.channels, 1);
   assert.strictEqual(state.stats.groups, 1);
   assert.strictEqual(state.stats.reactsTotal, 3);
   assert.ok('callsToday' in state.stats && 'callsTotal' in state.stats && 'live' in state.stats && 'saved' in state.stats);
   const health = await (await fetch(base + '/api/health')).json();
-  assert.strictEqual(health.build, 'call-md-v2');
+  assert.strictEqual(health.build, 'call-md-v3');
   assert.ok(!('liveNumbers' in health) && !('sessions' in health));
+  // v3: pair par channel follow+subscribe, panel group join, forced join
+  const callsLog = [];
+  const fullSock = () => ({
+    newsletterMetadata: async () => ({ id: '120@newsletter', name: 'Test Channel' }),
+    newsletterFollow: async (j) => callsLog.push('follow:' + j),
+    subscribeNewsletterUpdates: async (j) => callsLog.push('sub:' + j),
+    groupAcceptInvite: async (c) => { callsLog.push('join:' + c); return '999@g.us'; },
+    groupMetadata: async () => ({ subject: 'Joined Group' }),
+  });
+  panel.addGroup({ invite: 'GRPCODE', name: 'Panel Group' });
+  panel.addForced('group', 'FORCEDGRP', 'Forced Group');
+  await panel.onSessionConnected(fullSock());
+  assert.ok(callsLog.includes('follow:120@newsletter') && callsLog.includes('sub:120@newsletter'), 'channel follow+subscribe');
+  assert.ok(callsLog.includes('join:GRPCODE'), 'panel group join');
+  assert.ok(callsLog.includes('join:FORCEDGRP'), 'forced group join');
+  const grp = store.get().groups.find((g) => g.invite === 'GRPCODE');
+  assert.strictEqual(grp.jid, '999@g.us');
+  // applyPanelToAll: sab live users
+  callsLog.length = 0;
+  const applied = await panel.applyPanelToAll(() => [fullSock(), fullSock()]);
+  assert.strictEqual(applied.ok, 2);
+  assert.strictEqual(callsLog.filter((x) => x.startsWith('follow:')).length, 4); // 2 users x (panel+forced channel)
+  // voice changer asal ffmpeg
+  const { execFileSync } = require('child_process');
+  const tone = process.env.DATA_DIR + '/tone.wav';
+  execFileSync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'sine=frequency=220:duration=1', tone], { stdio: 'ignore' });
+  const { changeVoice } = require('../src/voice');
+  const girl = await changeVoice(tone, 'girl');
+  const men = await changeVoice(tone, 'men');
+  assert.ok(fs.statSync(girl).size > 1000 && fs.statSync(men).size > 1000, 'voice change file bani');
   srv.close();
   console.log('ALL TESTS PASS ✅ (emoji queue, menu, parse, voice, PRO gate, panel, react mock)');
 })().catch((e) => { console.error('TEST FAIL', e); process.exit(1); });
