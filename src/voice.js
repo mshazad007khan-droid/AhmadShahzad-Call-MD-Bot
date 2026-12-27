@@ -10,6 +10,12 @@ const FILTERS = {
   men: 'asetrate=44100*0.78,aresample=44100,atempo=1.18,equalizer=f=140:width_type=o:width=2:g=5,equalizer=f=3500:width_type=o:width=2:g=-4,acompressor',
   child: 'asetrate=44100*1.55,aresample=44100,atempo=0.78,equalizer=f=4000:width_type=o:width=2:g=4',
   robot: 'asetrate=44100*0.9,aresample=44100,atempo=1.05,afftfilt=real=\'hypot(re,im)*sin(0)\':imag=\'hypot(re,im)*cos(0)\':win_size=512:overlap=0.75',
+  woman: 'asetrate=44100*1.22,aresample=44100,atempo=0.88,equalizer=f=2500:width_type=o:width=2:g=3,acompressor',
+  boy: 'asetrate=44100*1.15,aresample=44100,atempo=0.95,acompressor',
+  man: 'asetrate=44100*0.85,aresample=44100,atempo=1.1,equalizer=f=160:width_type=o:width=2:g=4,acompressor',
+  deep: 'asetrate=44100*0.65,aresample=44100,atempo=1.3,equalizer=f=100:width_type=o:width=2:g=6,acompressor',
+  cartoon: 'asetrate=44100*1.45,aresample=44100,atempo=0.85,equalizer=f=4000:width_type=o:width=2:g=5',
+  echo: 'aresample=44100,aecho=0.8:0.88:60:0.4,acompressor',
   normal: 'aresample=44100,acompressor',
 };
 function filterFor(mode) { return FILTERS[mode] || FILTERS.normal; }

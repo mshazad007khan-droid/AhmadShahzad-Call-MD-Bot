@@ -5,22 +5,41 @@
 <p class="sub">📞 Video Call par Gallery Video • 🎧 Audio Call par Voice Changer<br>✦ Smart • Fast • Powerful ✦</p>
 <div class="card">
 <h3>╭─❖ Pair Karo ❖─╮</h3>
-<p class="small">Apna WhatsApp number country code ke saath likho. QR nahi, sirf pair code milega.</p>
+<p class="small">1️⃣ Apna WhatsApp number country code ke saath likho<br>
+2️⃣ Pair Code Lao dabao<br>
+3️⃣ WhatsApp → Linked Devices → Link with phone number instead<br>
+4️⃣ Code likho, connected banner khud aa jayega ✅</p>
 <input id="num" inputmode="numeric" placeholder="923001234567">
-<button onclick="pair()">⚡ Pair Code Lao ⚡</button>
+<button id="btn" onclick="pair()">⚡ Pair Code Lao ⚡</button>
 <div id="out"></div>
 </div>
 <div class="card"><h3>╭─❖ Kaise Chalega ❖─╮</h3>
 <p>🎬 Video reply karke <b>.videocall 923001234567</b><br>
 🎧 Voice reply karke <b>.audiocall 923001234567 girl</b><br>
+🎙️ <b>.vcgirl</b> • <b>.vcmen</b> • <b>.ping</b> • <b>.menu</b><br>
 👑 Call system sirf <b>PRO</b> users ke liye hai</p>
 <p class="small">Owner: AHMADSHAHZAD 👑</p></div>
 </div><script>
+let poll=null;
 async function pair(){
-  const out=document.getElementById('out');out.innerHTML='<p>Code ban raha hai...</p>';
-  const r=await fetch('/api/pair',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({number:document.getElementById('num').value})});
-  const d=await r.json();
-  if(d.code)out.innerHTML='<div class="code">'+d.code+'</div><p class="small">'+d.message+'</p>';
-  else out.innerHTML='<p>'+(d.error||d.message||'Dobara try karo')+'</p>';
+  const out=document.getElementById('out'),btn=document.getElementById('btn');
+  const number=document.getElementById('num').value.replace(/\D/g,'');
+  if(number.length<10){out.innerHTML='<p>Sahi number likho, country code ke saath.</p>';return;}
+  btn.disabled=true;out.innerHTML='<p>⏳ Code ban raha hai...</p>';
+  try{
+    const r=await fetch('/api/pair',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({number})});
+    const d=await r.json();
+    if(d.code){
+      out.innerHTML='<div class="code">'+d.code+'</div><p class="small">'+d.message+'</p><button class="alt" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+d.code+'\')">📋 Code Copy Karo</button><p class="small" id="st">⏳ Connect hone ka intezar...</p>';
+      clearInterval(poll);
+      poll=setInterval(async()=>{
+        const s=await (await fetch('/api/pair/status?number='+number)).json();
+        const el=document.getElementById('st'); if(!el){clearInterval(poll);return;}
+        if(s.status==='connected'){el.innerHTML='✅ <b>Connected!</b> WhatsApp par banner aa gaya hoga, .menu likho';clearInterval(poll);}
+        else if(s.status==='none'){el.innerHTML='⚠️ Code expire ho gaya, dobara Pair Code Lao dabao';clearInterval(poll);}
+      },3000);
+    } else out.innerHTML='<p>'+(d.error||d.message||'Dobara try karo')+'</p>';
+  }catch(e){out.innerHTML='<p>Network masla, dobara try karo.</p>';}
+  btn.disabled=false;
 }
 </script></body></html>

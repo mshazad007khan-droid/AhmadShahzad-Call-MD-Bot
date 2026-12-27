@@ -1,4 +1,4 @@
-// Menu — purane bot jaisa stylish, symbols ke saath
+// Menu — Ashu jaisa: banner channel se forwarded + symbols cmdlist, carousel nahi
 function menuText({ botName = 'AhmadShahzad Call MD', owner = 'AHMADSHAHZAD', pro = false, pairUrl = '' } = {}) {
   return `╭━━━❖ 👑 ❖━━━╮
    *${botName.toUpperCase()}*
@@ -9,23 +9,35 @@ function menuText({ botName = 'AhmadShahzad Call MD', owner = 'AHMADSHAHZAD', pr
 ✦ Smart • Fast • Powerful ✦
 ⚡━━━━━━━━━━━━━━⚡
 
+╭─❖ ⚡ *MAIN* ❖─╮
+│ ➤ \`.menu\` • \`.cmdlist\`
+│ ➤ \`.ping\` — speed check
+│ ➤ \`.alive\` — bot zinda hai?
+│ ➤ \`.prostatus\` — PRO hai ya nahi
+╰──────────────╯
+
 ╭─❖ 🎬 *VIDEO CALL* ❖─╮
 │ ➤ Video reply karke:
 │ ➤ \`.videocall 923001234567\`
 │ ➤ Gallery video call me chalegi
 ╰──────────────╯
 
-╭─❖ 🎧 *AUDIO CALL + VOICE* ❖─╮
+╭─❖ 🎧 *AUDIO CALL* ❖─╮
 │ ➤ Voice reply karke:
 │ ➤ \`.audiocall 923001234567 girl\`
 │ ➤ \`.audiocall 923001234567 men\`
-│ ➤ \`.vcgirl\` • \`.vcmen\` (voice badlo)
-╰──────────────╯
-
-╭─❖ 📞 *CALL CONTROL* ❖─╮
 │ ➤ \`.callend\` — call band karo
 │ ➤ \`.autoanswer on/off\`
-│ ➤ \`.prostatus\` — PRO hai ya nahi
+╰──────────────╯
+
+╭─❖ 🎙️ *VOICE CHANGER* ❖─╮
+│ ➤ \`.vcgirl\` 👧 • \`.vcwoman\` 👩
+│ ➤ \`.vcchild\` 🧒 • \`.vcboy\` 👦
+│ ➤ \`.vcmen\` 👨 • \`.vcdeep\` 🗿
+│ ➤ \`.vccartoon\` 🤪 • \`.vcecho\` 📢
+│ ➤ \`.vcrobot\` 🤖 • \`.vcmenu\`
+│ ➤ \`.vcgirl on\` = hamesha girl
+│ ➤ \`.vcoff\` — band karo
 ╰──────────────╯
 
 🌟━━━━━━━━━━━━━━🌟

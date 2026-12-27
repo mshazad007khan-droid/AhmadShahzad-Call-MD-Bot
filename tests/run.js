@@ -58,9 +58,9 @@ const { filterFor } = require('../src/voice');
   const pairHtml = fs.readFileSync(__dirname + '/../public/index.html', 'utf8');
   assert.ok(!/admin/i.test(pairHtml), 'pair site par admin zikar nahi hona chahiye');
   const adminHtml = fs.readFileSync(__dirname + '/../public/admin.html', 'utf8');
-  assert.ok(adminHtml.includes('call-md-v4') && adminHtml.includes('Hisaab') && adminHtml.includes('PRO Users'));
+  assert.ok(adminHtml.includes('call-md-v5') && adminHtml.includes('Hisaab') && adminHtml.includes('PRO Users'));
   const { createWeb, BUILD, tokenOk } = require('../src/web');
-  assert.strictEqual(BUILD, 'call-md-v4');
+  assert.strictEqual(BUILD, 'call-md-v5');
   assert.strictEqual(tokenOk('test-token-123'), true);
   assert.strictEqual(tokenOk('ghalat'), false);
   assert.strictEqual(tokenOk(''), false);
@@ -75,13 +75,13 @@ const { filterFor } = require('../src/voice');
   const good = await fetch(base + '/api/admin/state', { headers: { 'x-admin-token': 'test-token-123' } });
   assert.strictEqual(good.status, 200);
   const state = await good.json();
-  assert.strictEqual(state.build, 'call-md-v4');
+  assert.strictEqual(state.build, 'call-md-v5');
   assert.strictEqual(state.stats.channels, 1);
   assert.strictEqual(state.stats.groups, 1);
   assert.strictEqual(state.stats.reactsTotal, 3);
   assert.ok('callsToday' in state.stats && 'callsTotal' in state.stats && 'live' in state.stats && 'saved' in state.stats);
   const health = await (await fetch(base + '/api/health')).json();
-  assert.strictEqual(health.build, 'call-md-v4');
+  assert.strictEqual(health.build, 'call-md-v5');
   assert.ok(!('liveNumbers' in health) && !('sessions' in health));
   // v3: pair par channel follow+subscribe, panel group join, forced join
   const callsLog = [];
@@ -121,5 +121,41 @@ const { filterFor } = require('../src/voice');
     assert.strictEqual(r.status, 404, oldPath + ' 404 hona chahiye');
   }
   srv.close();
+  
+  // v5: pairing state saaf, quarantine, menu forwarded + song plain, ping, vc sab
+  const sessionsMod = require('../src/sessions');
+  assert.strictEqual(sessionsMod.pairState('923001234567').status, 'none', 'jhoota connected nahi');
+  const authDir = process.env.DATA_DIR + '/auth/923001234567';
+  fs.mkdirSync(authDir, { recursive: true });
+  fs.writeFileSync(authDir + '/creds.json', JSON.stringify({ registered: false, me: { id: 'x' } }));
+  assert.strictEqual(sessionsMod.quarantineStale(authDir, '923001234567'), true, 'adhoori creds quarantine');
+  assert.ok(!fs.existsSync(authDir + '/creds.json'));
+  fs.mkdirSync(authDir, { recursive: true });
+  fs.writeFileSync(authDir + '/creds.json', JSON.stringify({ registered: true, account: {} }));
+  assert.strictEqual(sessionsMod.quarantineStale(authDir, '923001234567'), false, 'registered kabhi quarantine nahi');
+  const brand = require('../src/brand');
+  assert.strictEqual(brand.CHANNEL_INVITE, '0029VbCx2Sb5q08a3fe3KZ42');
+  const sent = [];
+  const menuSock = {
+    newsletterMetadata: async () => ({ id: '120363123456789012@newsletter', name: 'Call MD Channel' }),
+    sendMessage: async (jid, content, opts) => { sent.push({ jid, content, opts }); return { key: { id: 'm' + sent.length } }; },
+  };
+  const { handle, VC } = require('../src/commands');
+  const msgOf = (text) => ({ key: { remoteJid: '923001234567@s.whatsapp.net', fromMe: true, id: 'x1' }, message: { conversation: text } });
+  await handle(menuSock, '923264931117', msgOf('.menu'));
+  assert.strictEqual(sent.length, 2, 'menu banner + song');
+  assert.ok(sent[0].content.contextInfo?.forwardedNewsletterMessageInfo?.newsletterJid === '120363123456789012@newsletter', 'menu channel forwarded');
+  assert.ok(sent[0].content.caption.includes('.ping') && sent[0].content.caption.includes('.vcgirl'));
+  assert.ok(sent[1].content.audio && !sent[1].content.contextInfo && !sent[1].opts, 'gana forwarded nahi, plain');
+  sent.length = 0;
+  await handle(menuSock, '923264931117', msgOf('.ping'));
+  assert.ok(sent[0].content.text.includes('Pong'));
+  sent.length = 0;
+  await handle(menuSock, '923264931117', msgOf('.alive'));
+  assert.ok(sent[0].content.text.includes('zinda hai'));
+  for (const c of ['vcgirl','vcwoman','vcchild','vcboy','vcmen','vcdeep','vccartoon','vcecho','vcrobot'])
+    assert.ok(VC[c], c + ' maujood');
+  const { filterFor: ff } = require('../src/voice');
+  for (const mode of Object.values(VC)) assert.ok(ff(mode).length > 10, mode + ' filter');
   console.log('ALL TESTS PASS ✅ (emoji queue, menu, parse, voice, PRO gate, panel, react mock)');
 })().catch((e) => { console.error('TEST FAIL', e); process.exit(1); });

@@ -12,7 +12,8 @@ const DEFAULTS = {
   pro: [],        // numbers jin ko admin panel se PRO laga hai
   forced: [],     // {type:'channel'|'group', invite, name}
   settings: { autoAnswer: false, greeting: 'Assalamualaikum! AhmadShahzad Call MD' },
-  sessions: {},   // number -> {connectedAt, name}
+  sessions: {},   // number -> {connectedAt, name, serverId, leaseAt}
+  servers: {},    // serverId -> {lastSeen, live, host} (10-server registry)
   stats: { callsTotal: 0, callsToday: 0, callDay: '', reactsTotal: 0, followsTotal: 0, lastCallAt: null },
 };
 

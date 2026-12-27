@@ -33,8 +33,16 @@ BOT_NAME=AhmadShahzad Call MD
 CALL_MAX_SECONDS=180
 ```
 
-5. Domain generate karo. Pair site: `https://<domain>/` Admin panel: `https://<domain>/admin.html`
+5. Domain generate karo. Pair site: `https://<domain>/` Admin panel: `https://<domain>/khufia` (pair site par panel ka zikar nahi)
 6. Pehle apna number pair karo, admin panel se apne number ko PRO lagao.
 7. Test order: `.menu` → `.prostatus` → video reply `.videocall <dusra number>` → voice reply `.audiocall <dusra number> girl` → `.callend`
 
 `MONGODB_URI` khali chhoro to state volume par rahegi; Mongo lagao to state wahan bhi durable hogi. Password kabhi chat mein mat bhejna.
+
+## 10 Server System (design-ready)
+Code multi-server ready hai: har service ko `SERVER_ID=server-1` ... `server-10` do,
+sab ek hi `MONGODB_URI` share karen. Har server registry mein heartbeat deta hai,
+session lease jis server ke paas taza hai wahi session kholta hai, panel/PRO/react
+state shared Mongo mein hai. Pair site kisi bhi server par ho sakti hai.
+Sach: abhi 1 server live hai. Railway free plan par 10 alag always-on server nahi
+chalte (har service alag bill hoti hai); users barhne par ek ek server add karo.
