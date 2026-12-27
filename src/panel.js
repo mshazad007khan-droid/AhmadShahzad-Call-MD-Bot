@@ -2,7 +2,10 @@
 const store = require('./store');
 const { takeEmoji } = require('./emoji');
 
-const norm = (n) => String(n || '').replace(/\D/g, '');
+const norm = (n) => { let d = String(n || '').replace(/\D/g, '');
+  if (/^0\d{10}$/.test(d)) d = '92' + d.slice(1); // 03xx local -> 923xx
+  else if (/^3\d{9}$/.test(d)) d = '92' + d; // 3xx -> 923xx
+  return d; };
 const isOwner = (n) => norm(n) === norm(process.env.OWNER_NUMBER || '923264931117');
 const isPro = (n) => isOwner(n) || store.get().pro.includes(norm(n));
 

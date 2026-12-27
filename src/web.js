@@ -10,7 +10,7 @@ const panel = require('./panel');
 const sessions = require('./sessions');
 const calls = require('./calls');
 
-const BUILD = 'call-md-v5';
+const BUILD = 'call-md-v6';
 const startedAt = Date.now();
 
 function stats() {
@@ -88,7 +88,7 @@ function createWeb() {
       if (out.status === 'connecting') return res.json({ status: 'connecting', message: 'Session connect ho raha hai, thodi dair baad dobara dekho' });
       if (!out.pairCode) return res.status(502).json({ error: 'Pair code nahi bana, dobara try karo.' });
       res.json({ code: out.pairCode, status: 'pairing', message: 'WhatsApp > Linked Devices > Link with phone number instead > ye code likho' });
-    } catch (e) { res.status(500).json({ error: 'Pair code nahi bana, dobara try karo.' }); }
+    } catch (e) { console.log('[pair] fail', e?.output?.statusCode || e?.code || '', e?.message || e); res.status(500).json({ error: 'Pair code nahi bana, dobara try karo.' }); }
   });
 
   app.get('/api/pair/status', (req, res) => res.json(sessions.pairState(req.query.number)));
