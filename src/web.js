@@ -10,7 +10,7 @@ const panel = require('./panel');
 const sessions = require('./sessions');
 const calls = require('./calls');
 
-const BUILD = 'call-md-v3';
+const BUILD = 'call-md-v4';
 const startedAt = Date.now();
 
 function stats() {
@@ -57,7 +57,19 @@ function createWeb() {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '256kb' }));
-  app.use(express.static(path.join(__dirname, '..', 'public')));
+  app.use((req, res, next) => {
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'SAMEORIGIN' });
+    next();
+  });
+  // Admin panel sirf /khufia par; purana /admin.html bilkul band (404)
+  app.get(['/admin.html', '/admin', '/khufia.html'], (req, res) => res.status(404).send('Not found'));
+  app.get('/khufia', (req, res) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    res.sendFile(path.join(__dirname, '..', 'public', 'admin.html'));
+  });
+  app.use(express.static(path.join(__dirname, '..', 'public'), {
+    setHeaders: (res, file) => { if (file.endsWith('admin.html')) res.statusCode = 404; },
+  }));
 
   app.get('/api/health', (req, res) => {
     const st = stats();
