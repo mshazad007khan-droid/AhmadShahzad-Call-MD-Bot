@@ -75,7 +75,7 @@ input:focus,select:focus{border-color:var(--b);box-shadow:0 0 0 3px rgba(24,200,
 <div class="brand"><div class="logo">👑</div><div><b>𝐀𝐡𝐦𝐚𝐝𝐒𝐡𝐚𝐡𝐳𝐚𝐝 Call MD</b><span>Admin Panel</span></div></div>
 <div class="nav" id="nav"></div>
 <div class="foot"><div class="row" style="gap:6px"><span class="dot" id="liveDot"></span><span id="liveTxt">Connecting…</span></div>
-<div class="mut sm" id="build" style="margin-top:8px;font-size:11px;opacity:.7">build: call-md-v6</div>
+<div class="mut sm" id="build" style="margin-top:8px;font-size:11px;opacity:.7">build: call-md-v7</div>
 <button class="btn s" id="logout" style="margin-top:10px;width:100%">Logout</button></div>
 </aside>
 
@@ -167,7 +167,7 @@ function render(){
   ['😍','Reacts total',st.reactsTotal,'ab tak'],['⏱️','Uptime',dur(st.uptimeSec),'RAM '+st.rssMB+'MB']]);
  var sess=st.sessions||[];$('sessCount').textContent=st.live+' live / '+st.saved+' saved';
  $('sessList').innerHTML=sess.length?sess.map(function(x){return '<div class="sess"><span class="dot'+(x.connected?'':' off')+'"></span><b>+'+esc(x.number)+'</b>'+(x.name?'<span>👤 '+esc(x.name)+'</span>':'')+'<span class="sp"></span>'+(x.pro?'<span class="chip gold">👑 PRO</span>':'<span class="chip">free</span>')+'<span class="chip '+(x.connected?'g':'')+'">'+(x.connected?'connected':'offline')+'</span></div>'}).join(''):'<div class="empty">Abhi koi session saved nahi hai.</div>';
- $('sysInfo').innerHTML=['build '+st.build,'Node '+st.node,'RAM '+st.rssMB+' MB','Heap '+st.heapMB+' MB','Uptime '+dur(st.uptimeSec),'Auto-answer '+(st.autoAnswer?'ON':'OFF'),'Forced '+st.forced,'Follows total '+st.followsTotal].map(function(c){return '<span class="chip p">'+esc(c)+'</span>'}).join('');
+ $('sysInfo').innerHTML=['build '+st.build,'Node '+st.node,'RAM '+st.rssMB+' MB','Heap '+st.heapMB+' MB','Uptime '+dur(st.uptimeSec),'Auto-answer '+(st.autoAnswer?'ON':'OFF'),'Forced '+st.forced,'Follows total '+st.followsTotal,'Pair patches '+(st.patches&&st.patches.all?'sab lagay ✅':'⚠️ missing'),(D.diag&&D.diag.lastPairFail?('Aakhri pair fail: '+(D.diag.lastPairFail.statusCode||D.diag.lastPairFail.code||'')+' '+D.diag.lastPairFail.message):'Pair fail: koi nahi')].map(function(c){return '<span class="chip p">'+esc(c)+'</span>'}).join('');
  $('chCount').textContent=D.channels.length;$('gCount').textContent=D.groups.length;
  var bd=$('bdCh');if(bd)bd.textContent=D.channels.length;var bp=$('bdPro');if(bp)bp.textContent=D.pro.length;
  $('chs').innerHTML=D.channels.length?D.channels.map(function(c){var key=c.jid||c.invite;

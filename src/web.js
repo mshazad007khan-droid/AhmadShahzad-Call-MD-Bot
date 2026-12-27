@@ -9,9 +9,27 @@ const store = require('./store');
 const panel = require('./panel');
 const sessions = require('./sessions');
 const calls = require('./calls');
+const fs = require('fs');
 
-const BUILD = 'call-md-v6';
+const BUILD = 'call-md-v7';
 const startedAt = Date.now();
+
+function patchMarkers() {
+  const base = path.join(__dirname, '..', 'node_modules', 'baileys');
+  const checks = {
+    pairSpoofId: ['lib/Utils/companion-reg-client-utils.js', 'callmd-patch:pair-spoof-id'],
+    pairDisplay: ['lib/Socket/socket.js', 'callmd-patch:pair-display'],
+    pairUaDevice: ['lib/Utils/validate-connection.js', 'callmd-patch:pair-ua-device'],
+    pairNonce: ['lib/Socket/socket.js', 'callmd-patch:pair-nonce'],
+  };
+  const out = {};
+  for (const [k, [rel, marker]] of Object.entries(checks)) {
+    try { out[k] = fs.readFileSync(path.join(base, rel), 'utf8').includes(marker); }
+    catch { out[k] = false; }
+  }
+  out.all = Object.values(out).every(Boolean);
+  return out;
+}
 
 function stats() {
   const s = store.get();
@@ -44,6 +62,7 @@ function stats() {
     autoAnswer: !!(s.settings && s.settings.autoAnswer),
     serverId: sessions.SERVER_ID,
     servers: Object.keys(s.servers || {}).length || 1,
+    patches: patchMarkers(),
   };
 }
 
@@ -113,6 +132,7 @@ function createWeb() {
       build: BUILD, stats: stats(), live: sessions.liveNumbers(),
       channels: s.channels, groups: s.groups, pro: s.pro, forced: s.forced,
       settings: s.settings, owner: panel.norm(process.env.OWNER_NUMBER || '923264931117'),
+      diag: { patches: patchMarkers(), lastPairFail: sessions.getLastPairFail ? sessions.getLastPairFail() : null },
     });
   });
   app.post('/api/admin/pro', auth, (req, res) => {

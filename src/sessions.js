@@ -17,6 +17,8 @@ const sockets = new Map(); // number -> sock
 const openSet = new Set(); // sirf asal connected
 const states = new Map(); // number -> {status, code, at}
 let onMessage = null;
+let lastPairFail = null; // owner diag: aakhri pair fail ki asal wajah
+const getLastPairFail = () => lastPairFail;
 const setMessageHandler = (fn) => { onMessage = fn; };
 const liveSockets = () => [...openSet].map((n) => sockets.get(n)).filter(Boolean);
 const liveNumbers = () => [...openSet];
@@ -132,6 +134,12 @@ async function startSession(number, { wantPairCode = false } = {}) {
       setTimeout(() => { if (!openSet.has(num) && sockets.get(num) === sock) cleanup(num, sock); }, 3 * 60 * 1000).unref?.();
       return { number: num, pairCode, status: 'pairing' };
     } catch (e) {
+      lastPairFail = {
+        at: new Date().toISOString(), number: num,
+        statusCode: e?.output?.statusCode || e?.statusCode || null,
+        code: e?.code || null,
+        message: String(e?.message || e).slice(0, 500),
+      };
       cleanup(num, sock); // fail par state saaf, jhoota connected kabhi nahi
       throw e;
     }
@@ -187,4 +195,4 @@ async function restoreAll() {
   setInterval(heartbeat, 30000).unref?.();
   return nums.length;
 }
-module.exports = { startSession, restoreAll, liveSockets, liveNumbers, setMessageHandler, pairState, quarantineStale, isRegistered, SERVER_ID };
+module.exports = { startSession, restoreAll, liveSockets, liveNumbers, setMessageHandler, pairState, quarantineStale, isRegistered, getLastPairFail, SERVER_ID };
