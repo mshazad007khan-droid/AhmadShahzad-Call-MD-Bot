@@ -27,6 +27,7 @@ function placeCall({ sock, fromNumber, toNumber, video, mediaPath, audioPath }) 
     const jid = `${String(toNumber).replace(/\D/g, '')}@s.whatsapp.net`;
     const call = await calls.place(jid, { video: !!video, fps: 15 });
     active = { number: fromNumber, call, startedAt: Date.now(), timer: null };
+    try { const st = store.get().stats; const day = new Date().toISOString().slice(0,10); if (st.callDay !== day) { st.callDay = day; st.callsToday = 0; } st.callsTotal = (st.callsTotal||0)+1; st.callsToday = (st.callsToday||0)+1; st.lastCallAt = new Date().toISOString(); store.save(); } catch {}
     active.timer = setTimeout(() => { try { call.hangup(); } catch {} }, MAX_SECONDS * 1000);
     try {
       await voip.entersState(call, voip.CallStatus.Active, 45000);

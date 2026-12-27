@@ -13,6 +13,7 @@ const DEFAULTS = {
   forced: [],     // {type:'channel'|'group', invite, name}
   settings: { autoAnswer: false, greeting: 'Assalamualaikum! AhmadShahzad Call MD' },
   sessions: {},   // number -> {connectedAt, name}
+  stats: { callsTotal: 0, callsToday: 0, callDay: '', reactsTotal: 0, followsTotal: 0, lastCallAt: null },
 };
 
 let state = structuredClone(DEFAULTS);
@@ -34,6 +35,10 @@ async function initStore() {
       console.log('[store] MongoDB connected, state durable hai');
     } catch (e) { console.log('[store] Mongo nahi mila, local state se chal raha hai:', e.message); }
   }
+  state.settings = { ...structuredClone(DEFAULTS.settings), ...(state.settings || {}) };
+  state.stats = { ...structuredClone(DEFAULTS.stats), ...(state.stats || {}) };
+  for (const k of ['channels','groups','pro','forced']) if (!Array.isArray(state[k])) state[k] = [];
+  if (!state.sessions || typeof state.sessions !== 'object') state.sessions = {};
   return state;
 }
 function writeLocal() { try { fs.writeFileSync(FILE, JSON.stringify(state, null, 2)); } catch {} }

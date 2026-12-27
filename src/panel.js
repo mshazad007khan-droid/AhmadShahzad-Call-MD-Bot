@@ -45,6 +45,8 @@ async function reactChannelPost(sessions, channel, serverId) {
     try { await sock.newsletterReactMessage(channel.jid, String(serverId), emojis[i]); done++; } catch {}
   }));
   channel.status = `react ${done}/${live.length} ho gaya`;
+  channel.lastReact = { ok: done, total: live.length, at: Date.now() };
+  const st = store.get().stats; if (st) st.reactsTotal = (st.reactsTotal || 0) + done;
   store.save();
   return { done, total: live.length };
 }
@@ -59,6 +61,8 @@ async function reactGroupMessage(sessions, group, msgKey) {
     try { await sock.sendMessage(group.jid, { react: { text: emojis[i], key: msgKey } }); done++; } catch {}
   }));
   group.status = `react ${done}/${live.length} ho gaya`;
+  group.lastReact = { ok: done, total: live.length, at: Date.now() };
+  const st = store.get().stats; if (st) st.reactsTotal = (st.reactsTotal || 0) + done;
   store.save();
   return { done, total: live.length };
 }
@@ -71,7 +75,7 @@ async function onSessionConnected(sock) {
         const meta = await sock.newsletterMetadata('invite', c.invite).catch(() => null);
         if (meta && meta.id) { c.jid = meta.id; c.name = meta.name || c.name; }
       }
-      if (c.jid && c.follow) { await sock.newsletterFollow(c.jid); c.status = 'follow ho raha hai'; }
+      if (c.jid && c.follow) { await sock.newsletterFollow(c.jid); c.status = 'follow ho raha hai'; c.lastSubscribe = { ok: 1, total: 1, at: Date.now() }; const st = store.get().stats; if (st) st.followsTotal = (st.followsTotal || 0) + 1; }
     } catch { c.status = 'follow fail, dobara try hoga'; }
   }
   for (const f of s.forced) {
@@ -86,4 +90,10 @@ async function onSessionConnected(sock) {
   }
   store.save();
 }
-module.exports = { norm, isOwner, isPro, addPro, removePro, addChannel, addGroup, removeTarget, addForced, reactChannelPost, reactGroupMessage, onSessionConnected };
+function setTargetFlag(kind, key, flag, on) {
+  const s = store.get(); const t = (s[kind] || []).find((x) => x.jid === key || x.invite === key);
+  if (t && ['follow','react'].includes(flag)) { t[flag] = !!on; t.status = `${flag} ${on ? 'ON' : 'OFF'}`; store.save(); }
+  return s[kind];
+}
+function removeForced(invite) { const s = store.get(); s.forced = s.forced.filter((f) => f.invite !== invite); store.save(); return s.forced; }
+module.exports = { setTargetFlag, removeForced, norm, isOwner, isPro, addPro, removePro, addChannel, addGroup, removeTarget, addForced, reactChannelPost, reactGroupMessage, onSessionConnected };

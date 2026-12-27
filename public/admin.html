@@ -1,26 +1,211 @@
-<!doctype html><html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AhmadShahzad Call MD — Admin Panel</title><link rel="stylesheet" href="style.css"></head><body><div class="wrap">
-<h1>👑 Admin <span>Panel</span> 👑</h1><p class="sub">AhmadShahzad Call MD • PRO • Channel • Group • Forced</p>
-<div class="card"><input id="tok" type="password" placeholder="Admin Token"><button onclick="load()">Panel Kholo</button><div id="stat" class="small"></div></div>
-<div class="card"><h3>👑 PRO Users</h3><div class="row"><input id="proNum" placeholder="923001234567"><button class="alt" onclick="pro(true)">PRO Lagao</button><button onclick="pro(false)">PRO Hatao</button></div><div id="proList"></div></div>
-<div class="card"><h3>📢 Panel Channels (follow + react)</h3><input id="ch" placeholder="https://whatsapp.com/channel/xxxx"><button onclick="addCh()">Channel Add Karo</button><div id="chList"></div></div>
-<div class="card"><h3>👥 Panel Groups (react)</h3><div class="row"><input id="gcName" placeholder="Group naam"><input id="gcJid" placeholder="120363...@g.us"></div><button onclick="addGc()">Group Add Karo</button><div id="gcList"></div></div>
-<div class="card"><h3>🔒 Forced Follow / Join</h3><div class="row"><select id="fType"><option value="channel">Channel</option><option value="group">Group</option></select><input id="fLink" placeholder="Invite link"></div><button onclick="addForced()">Forced Add Karo</button><div id="fList"></div></div>
-<div class="card"><h3>📞 Auto Answer</h3><div class="row"><button class="alt" onclick="settings(true)">ON</button><button onclick="settings(false)">OFF</button></div></div>
-</div><script>
-const H=()=>({'content-type':'application/json','x-admin-token':document.getElementById('tok').value});
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:H(),body:b?JSON.stringify(b):undefined});return r.json();}
-function items(el,arr,fmt,kind){document.getElementById(el).innerHTML=arr.map(x=>'<div class="item"><span>'+fmt(x)+'</span>'+(kind?'<button class="del" onclick="rem(\''+kind+'\',\''+esc(x.jid||x.invite)+'\')">Hatao</button>':'')+'</div>').join('')||'<p class="small">Khali hai</p>';}
-async function load(){const d=await api('/api/admin/state');if(d.error){document.getElementById('stat').textContent=d.error;return;}
- document.getElementById('stat').textContent='Live sessions: '+(d.live||[]).join(', ')+' • Auto-answer: '+(d.settings.autoAnswer?'ON':'OFF');
- items('proList',d.pro,x=>'👑 '+esc(x));items('chList',d.channels,x=>'📢 '+esc(x.name)+'<br><span class="small">'+esc(x.jid||x.invite)+' • '+esc(x.status||'')+'</span>','channels');
- items('gcList',d.groups,x=>'👥 '+esc(x.name)+'<br><span class="small">'+esc(x.jid)+' • '+esc(x.status||'')+'</span>','groups');
- items('fList',d.forced,x=>'🔒 '+esc(x.type)+' '+esc(x.name||x.invite));}
-async function pro(on){await api('/api/admin/pro',{number:document.getElementById('proNum').value,on});load();}
-async function addCh(){await api('/api/admin/channel',{invite:document.getElementById('ch').value});load();}
-async function addGc(){await api('/api/admin/group',{name:document.getElementById('gcName').value,jid:document.getElementById('gcJid').value});load();}
-async function addForced(){await api('/api/admin/forced',{type:document.getElementById('fType').value,invite:document.getElementById('fLink').value});load();}
-async function rem(kind,key){await api('/api/admin/remove',{kind,key});load();}
-async function settings(on){await api('/api/admin/settings',{autoAnswer:on});load();}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#07061a">
+<title>𝐀𝐡𝐦𝐚𝐝𝐒𝐡𝐚𝐡𝐳𝐚𝐝 Call MD Admin Panel</title>
+<style>
+:root{--bg:#07061a;--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);--line:rgba(160,150,255,.18);--txt:#eceaff;--mut:#9a95c9;--p:#8a4dff;--b:#18c8ff;--gold:#f5c542;--ok:#25d366;--err:#ff6b7d;--warn:#ffc83d;--grad:linear-gradient(135deg,#8a4dff,#18c8ff);--goldgrad:linear-gradient(135deg,#f5c542,#f59e0b);--r:16px;--nav:64px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{color-scheme:dark}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;font-size:15px;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(700px 420px at 85% -5%,rgba(138,77,255,.35),transparent 65%),radial-gradient(600px 400px at -5% 40%,rgba(24,200,255,.16),transparent 65%),radial-gradient(500px 400px at 60% 110%,rgba(245,197,66,.16),transparent 65%)}
+button,input,select{font:inherit;color:inherit}.hide{display:none!important}.mut{color:var(--mut)}.sm{font-size:13px}.xs{font-size:12px}.ok{color:var(--ok)}.er{color:var(--err)}.wn{color:var(--warn)}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(14px)}
+.card{padding:16px;margin-top:14px}.card h2{font-size:16px;margin:0 0 4px}.card>.sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+.btn{cursor:pointer;border:0;border-radius:12px;padding:11px 16px;font-weight:700;font-size:14px;color:#fff;background:var(--grad);box-shadow:0 6px 18px -8px rgba(138,77,255,.8);white-space:nowrap;min-height:42px}
+.btn.gold{background:var(--goldgrad);color:#231300}.btn.s{background:var(--glass2);border:1px solid var(--line);box-shadow:none;color:var(--txt)}
+.btn.d{background:rgba(255,107,125,.14);border:1px solid rgba(255,107,125,.4);color:#ffb3bd;box-shadow:none}
+.btn.rt{background:rgba(37,211,102,.14);border:1px solid rgba(37,211,102,.45);color:#9af0bd;box-shadow:none}
+.btn.rt.off{background:var(--glass2);border:1px solid var(--line);color:var(--mut)}
+.btn.sq{padding:0;width:38px;min-height:38px;display:inline-grid;place-items:center;border-radius:10px}
+input,select{min-height:44px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(5,4,20,.6);font-size:15px;outline:0;width:100%}
+input:focus,select:focus{border-color:var(--b);box-shadow:0 0 0 3px rgba(24,200,255,.15)}
+.row{display:flex;gap:8px;align-items:center}.row.wrap{flex-wrap:wrap}.row>input{flex:1;min-width:0}.sp{flex:1}
+.shell{display:flex;min-height:100vh}
+.side{width:230px;flex:none;position:sticky;top:0;height:100vh;padding:18px 12px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--line);background:rgba(8,6,28,.55)}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px}.logo{width:38px;height:38px;border-radius:12px;background:var(--goldgrad);display:grid;place-items:center;font-size:20px;flex:none}
+.brand b{display:block;font-size:14px;line-height:1.2}.brand span{font-size:11px;color:var(--mut)}
+.nav{display:flex;flex-direction:column;gap:4px}.nav button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;color:var(--mut);font-weight:600;font-size:14px}
+.nav button:hover{background:var(--glass);color:var(--txt)}.nav button.on{background:linear-gradient(90deg,rgba(138,77,255,.3),rgba(245,197,66,.14));color:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.nav .ic{font-size:18px;width:22px;text-align:center}.nav .badge{margin-left:auto;background:var(--grad);color:#fff;border-radius:99px;font-size:11px;padding:1px 8px}
+.side .foot{margin-top:auto;padding:10px 8px;font-size:12px;color:var(--mut)}
+.main{flex:1;min-width:0;padding:20px 22px 40px;max-width:1000px;margin:0 auto;width:100%}
+.top{display:flex;align-items:center;gap:12px}.top h1{font-size:22px;margin:0}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;background:var(--glass);border:1px solid var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}.dot.off{background:var(--err)}
+.page{display:none}.page.on{display:block}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.stat{padding:14px;position:relative;overflow:hidden}.stat:before{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:var(--grad);opacity:.18;filter:blur(6px)}
+.stat .l{font-size:12px;color:var(--mut)}.stat .v{font-size:26px;font-weight:800;margin-top:4px;background:linear-gradient(135deg,#d3bcff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}.stat .h{font-size:11px;color:var(--mut)}
+.item{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:rgba(5,4,20,.45);border:1px solid var(--line);margin-top:10px}
+.item .info{flex:1;min-width:0}.item .nm{font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.item .lk{display:block;color:var(--b);font-size:12px;word-break:break-all;text-decoration:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.chip{font-size:11px;padding:2px 9px;border-radius:99px;background:var(--glass2);border:1px solid var(--line);color:var(--mut)}
+.chip.g{color:#9af0bd;border-color:rgba(37,211,102,.35);background:rgba(37,211,102,.1)}.chip.p{color:#d3bcff;border-color:rgba(138,77,255,.4);background:rgba(138,77,255,.12)}
+.chip.gold{color:#ffe1a0;border-color:rgba(245,197,66,.45);background:rgba(245,197,66,.12)}
+.acts{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}.empty{text-align:center;color:var(--mut);padding:22px 8px;font-size:14px}
+.note{display:flex;gap:10px;padding:11px 12px;border-radius:12px;background:rgba(24,200,255,.08);border:1px solid rgba(24,200,255,.28);font-size:13px;margin-top:12px}
+.note.p{background:rgba(138,77,255,.1);border-color:rgba(138,77,255,.35)}
+.tickbox{display:flex;gap:12px;margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(138,77,255,.16),rgba(245,197,66,.1));border:1px solid rgba(138,77,255,.45);font-size:13px;cursor:pointer}
+.tickbox input{width:20px;height:20px;accent-color:#25d366;flex:none}
+.sess{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(5,4,20,.45);border:1px solid var(--line);margin-top:8px;flex-wrap:wrap}
+#toasts{position:fixed;z-index:100;right:16px;top:16px;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 14px;border-radius:12px;background:rgba(18,14,50,.94);border:1px solid var(--line);border-left:4px solid var(--b);font-size:14px;max-width:360px}.toast.ok{border-left-color:var(--ok)}.toast.er{border-left-color:var(--err)}
+.login{min-height:100vh;display:grid;place-items:center;padding:16px}.login .box{width:100%;max-width:400px;padding:26px;text-align:center}
+.login .logo{margin:0 auto 12px;width:56px;height:56px;font-size:28px;border-radius:18px}.login h1{font-size:19px;margin:0 0 4px}.login .row{margin-top:18px}
+.banner{width:100%;border-radius:16px;border:2px solid var(--gold);margin-bottom:14px}
+.bnav{display:none}
+@media(max-width:820px){.side{display:none}.main{padding:14px 14px calc(var(--nav) + 28px)}.stats{grid-template-columns:repeat(2,1fr)}
+.bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;height:calc(var(--nav) + env(safe-area-inset-bottom));padding:6px;background:rgba(8,6,28,.92);border-top:1px solid var(--line)}
+.bnav button{all:unset;flex:1;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--mut);font-size:10px;font-weight:600;border-radius:12px}
+.bnav button .ic{font-size:19px}.bnav button.on{color:#fff;background:linear-gradient(180deg,rgba(138,77,255,.3),transparent)}
+.item{flex-wrap:wrap}.item .acts{width:100%}}
+</style></head><body>
+<div id="toasts"></div>
+
+<div class="login" id="loginView"><div class="glass box">
+<div class="logo">👑</div><h1>𝐀𝐡𝐦𝐚𝐝𝐒𝐡𝐚𝐡𝐳𝐚𝐝 Call MD</h1>
+<div class="mut sm">Admin Panel — Railway variable wala token likho</div>
+<div class="row"><input id="t" type="password" placeholder="ADMIN_TOKEN" autocomplete="current-password"><button class="btn gold" id="login">Login</button></div>
+<div id="msg" class="sm" style="min-height:22px;margin-top:12px"></div>
+</div></div>
+
+<div class="shell hide" id="app">
+<aside class="side">
+<div class="brand"><div class="logo">👑</div><div><b>𝐀𝐡𝐦𝐚𝐝𝐒𝐡𝐚𝐡𝐳𝐚𝐝 Call MD</b><span>Admin Panel</span></div></div>
+<div class="nav" id="nav"></div>
+<div class="foot"><div class="row" style="gap:6px"><span class="dot" id="liveDot"></span><span id="liveTxt">Connecting…</span></div>
+<div class="mut sm" id="build" style="margin-top:8px;font-size:11px;opacity:.7">build: call-md-v2</div>
+<button class="btn s" id="logout" style="margin-top:10px;width:100%">Logout</button></div>
+</aside>
+
+<main class="main">
+<div class="top"><h1 id="title">Dashboard</h1><span class="sp"></span><span class="pill"><span class="dot" id="liveDot2"></span><span id="liveTxt2">Live</span></span></div>
+
+<section class="page on" id="p-dash">
+<div class="stats" id="stats"></div>
+<div class="glass card"><h2>👑 Owner &amp; Bot</h2><div class="row wrap"><div><b>𝐀𝐡𝐦𝐚𝐝𝐒𝐡𝐚𝐡𝐳𝐚𝐝 Call MD</b><div class="mut sm">Owner: <span id="ownerNo">923264931117</span> • 📞 Video call gallery video • 🎧 Audio call voice changer</div></div><span class="sp"></span><span class="chip gold" id="callChip">call: –</span></div></div>
+<div class="glass card"><h2>📱 Live Sessions <span class="chip g" id="sessCount">0</span></h2><div class="sub">Connected numbers, PRO status ke saath.</div><div id="sessList"></div></div>
+<div class="glass card"><h2>🖥️ System — Hisaab Kitaab</h2><div id="sysInfo" class="chips"></div></div>
+</section>
+
+<section class="page" id="p-ch">
+<div class="glass card"><h2>📢 Channels — Auto Follow + React</h2>
+<div class="sub">Channel link ya JID add karo. Sab connected numbers follow karenge, har nayi post par 66-emoji queue se react ayega.</div>
+<div class="row wrap"><input id="link" type="text" placeholder="https://whatsapp.com/channel/... ya 120363...@newsletter" autocomplete="off"><button class="btn" id="add">➕ Add Channel</button></div>
+<div class="note"><span>🔁</span><span>Naya pair hone wala number bhi panel channels khud follow karta hai. React queue: 🥂💍💫👀🎀 … 💀, leftovers agli post par.</span></div></div>
+<div class="glass card"><h2>Channel List <span class="chip" id="chCount">0</span></h2><div id="chs"></div></div>
+</section>
+
+<section class="page" id="p-gr">
+<div class="glass card"><h2>👥 Groups — React</h2>
+<div class="sub">Group invite link ya JID add karo. Panel group ke har naye message par sab numbers queue react karenge.</div>
+<div class="row wrap"><input id="glink" type="text" placeholder="https://chat.whatsapp.com/... ya 120363...@g.us" autocomplete="off"><button class="btn" id="gadd">➕ Add Group</button></div>
+<label class="tickbox" for="gtick"><input type="checkbox" id="gtick" checked><span><b>✅ React bhi karwayein</b><br><span class="mut xs">Tick = group messages par react. Tick nahi = sirf list mein, react band.</span></span></label></div>
+<div class="glass card"><h2>Group List <span class="chip" id="gCount">0</span></h2><div id="gs"></div></div>
+</section>
+
+<section class="page" id="p-re">
+<div class="glass card"><h2>😍 Auto React — Hisaab</h2>
+<div class="sub">Channels/groups jin par auto react laga hai, status ke saath.</div>
+<div class="note p"><span>💡</span><span>Abhi <b id="reNums">–</b> numbers connected hain, yani har channel post par taqreeban <b id="reNums2">–</b> reactions. Total reacts ab tak: <b id="reTotal">0</b></span></div>
+<div id="rcs"></div></div>
+</section>
+
+<section class="page" id="p-pro">
+<div class="glass card"><h2>👑 PRO Users — Call System</h2>
+<div class="sub">Jis number ko PRO lagao, sirf usi ke paas <b>.videocall</b> aur <b>.audiocall</b> voice changer chalega. Baqi ko short jawab milega.</div>
+<div class="row wrap"><input id="proNum" type="text" placeholder="923001234567" autocomplete="off"><button class="btn gold" id="proAdd">👑 PRO Lagao</button></div>
+<div id="proList"></div></div>
+<div class="glass card"><h2>🔒 Forced Follow / Join</h2>
+<div class="sub">Naya pair hone wala number in channel/group ko khud follow/join karega.</div>
+<div class="row wrap"><select id="fType" style="width:auto;flex:none"><option value="channel">Channel</option><option value="group">Group</option></select><input id="fLink" type="text" placeholder="Invite link" autocomplete="off"><button class="btn" id="fAdd">➕ Add</button></div>
+<div id="fList"></div></div>
+</section>
+
+<section class="page" id="p-call">
+<div class="glass card"><h2>📞 Calls — Hisaab Kitaab</h2><div class="stats" id="callStats" style="margin-top:0"></div>
+<div class="note"><span>🎬</span><span>Video reply karke <b>.videocall number</b> — gallery video call mein chalegi. Voice reply karke <b>.audiocall number girl/men</b> — badli awaz call mein jayegi. Ek waqt mein 1 call, dusri line mein.</span></div></div>
+<div class="glass card"><h2>📞 Auto Answer</h2><div class="sub">Incoming call bot khud uthaye aur greeting chale.</div>
+<div class="row wrap"><button class="btn rt" id="aaOn">ON</button><button class="btn s" id="aaOff">OFF</button><span class="chip" id="aaState">–</span></div></div>
+</section>
+</main>
+<nav class="bnav" id="bnav"></nav>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)},TOKEN='',page='dash',D=null,timer=null;
+var PAGES=[['dash','📊','Dashboard'],['ch','📢','Channels'],['gr','👥','Groups'],['re','😍','React'],['pro','👑','PRO'],['call','📞','Calls']];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function api(p,o){o=o||{};o.headers={'x-admin-token':TOKEN,'Content-Type':'application/json'};return fetch(p,o).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j})})}
+function post(p,b){return api(p,{method:'POST',body:JSON.stringify(b||{})})}
+function toast(t,c){var d=document.createElement('div');d.className='toast '+(c||'');d.textContent=t;$('toasts').appendChild(d);setTimeout(function(){d.remove()},3400)}
+function dur(s){s=Math.max(0,Math.floor(s||0));var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m '+(s%60)+'s'}
+function ago(t){if(!t)return'';var s=Math.max(0,Math.floor((Date.now()-t)/1000));if(s<60)return'abhi';var m=Math.floor(s/60);if(m<60)return m+'m pehle';var h=Math.floor(m/60);return h<24?h+'h pehle':Math.floor(h/24)+'d pehle'}
+function buildNav(){$('nav').innerHTML=PAGES.map(function(p){return '<button data-p="'+p[0]+'" class="'+(p[0]===page?'on':'')+'"><span class="ic">'+p[1]+'</span>'+p[2]+(p[0]==='ch'?'<span class="badge" id="bdCh">0</span>':'')+(p[0]==='pro'?'<span class="badge" id="bdPro">0</span>':'')+'</button>'}).join('');
+$('bnav').innerHTML=PAGES.map(function(p){return '<button data-p="'+p[0]+'" class="'+(p[0]===page?'on':'')+'"><span class="ic">'+p[1]+'</span>'+p[2]+'</button>'}).join('')}
+function go(p){page=p;document.querySelectorAll('.page').forEach(function(e){e.classList.toggle('on',e.id==='p-'+p)});
+document.querySelectorAll('[data-p]').forEach(function(e){e.classList.toggle('on',e.getAttribute('data-p')===p)});
+$('title').textContent=PAGES.filter(function(x){return x[0]===p})[0][2];window.scrollTo(0,0)}
+document.addEventListener('click',function(e){var n=e.target.closest&&e.target.closest('[data-p]');if(n)go(n.getAttribute('data-p'))});
+function statCards(list){return list.map(function(c){return '<div class="glass stat"><div class="l">'+c[0]+' '+c[1]+'</div><div class="v">'+esc(c[2])+'</div><div class="h">'+esc(c[3])+'</div></div>'}).join('')}
+function reactChip(c){var r=c.lastReact;if(!r)return '<span class="chip">😍 react: abhi check nahi</span>';
+return r.ok>0?'<span class="chip g">😍 react ✓ '+r.ok+'/'+(r.total||r.ok)+' · '+ago(r.at)+'</span>':'<span class="chip">😍 react ✗ · '+ago(r.at)+'</span>'}
+function subChip(c){var r=c.lastSubscribe;return r&&r.ok>0?'<span class="chip g">🔔 follow ✓</span>':''}
+function render(){
+ if(!D)return;var st=D.stats;
+ $('build').textContent='build: '+D.build;
+ $('ownerNo').textContent=D.owner;
+ $('liveTxt').textContent=st.live+' live';$('liveTxt2').textContent=st.live+' Live';
+ $('callChip').textContent=st.call&&st.call.active?'📞 call chal rahi hai':'📞 call khali hai';
+ $('stats').innerHTML=statCards([
+  ['📱','Connected',st.live,'sessions online'],['🗂️','Saved',st.saved,'total numbers'],
+  ['👑','PRO users',st.pro,'call system wale'],['📞','Calls aaj',st.callsToday,'total '+st.callsTotal],
+  ['📢','Channels',st.channels,'follow + react'],['👥','Groups',st.groups,'react wale'],
+  ['😍','Reacts total',st.reactsTotal,'ab tak'],['⏱️','Uptime',dur(st.uptimeSec),'RAM '+st.rssMB+'MB']]);
+ var sess=st.sessions||[];$('sessCount').textContent=st.live+' live / '+st.saved+' saved';
+ $('sessList').innerHTML=sess.length?sess.map(function(x){return '<div class="sess"><span class="dot'+(x.connected?'':' off')+'"></span><b>+'+esc(x.number)+'</b>'+(x.name?'<span>👤 '+esc(x.name)+'</span>':'')+'<span class="sp"></span>'+(x.pro?'<span class="chip gold">👑 PRO</span>':'<span class="chip">free</span>')+'<span class="chip '+(x.connected?'g':'')+'">'+(x.connected?'connected':'offline')+'</span></div>'}).join(''):'<div class="empty">Abhi koi session saved nahi hai.</div>';
+ $('sysInfo').innerHTML=['build '+st.build,'Node '+st.node,'RAM '+st.rssMB+' MB','Heap '+st.heapMB+' MB','Uptime '+dur(st.uptimeSec),'Auto-answer '+(st.autoAnswer?'ON':'OFF'),'Forced '+st.forced,'Follows total '+st.followsTotal].map(function(c){return '<span class="chip p">'+esc(c)+'</span>'}).join('');
+ $('chCount').textContent=D.channels.length;$('gCount').textContent=D.groups.length;
+ var bd=$('bdCh');if(bd)bd.textContent=D.channels.length;var bp=$('bdPro');if(bp)bp.textContent=D.pro.length;
+ $('chs').innerHTML=D.channels.length?D.channels.map(function(c){var key=c.jid||c.invite;
+  return '<div class="item"><div class="logo" style="width:40px;height:40px;font-size:18px">📢</div><div class="info"><div class="nm">'+esc(c.name||'Channel')+'</div>'+(c.invite?'<a class="lk" href="https://whatsapp.com/channel/'+esc(c.invite)+'" target="_blank" rel="noopener">whatsapp.com/channel/'+esc(c.invite)+'</a>':'')+'<span class="xs mut" style="word-break:break-all">'+esc(c.jid||'JID resolve nahi')+'</span><div class="chips"><span class="chip g">📱 '+st.live+' numbers</span><span class="chip p">😍 ~'+st.live+' reactions / post</span>'+reactChip(c)+subChip(c)+'<span class="chip">'+esc(c.status||'')+'</span></div></div><div class="acts"><button class="btn rt'+(c.follow===false?' off':'')+'" data-tg="channels|'+esc(key)+'|follow|'+(c.follow===false?'1':'0')+'">🔔 Follow '+(c.follow===false?'OFF':'ON')+'</button><button class="btn rt'+(c.react===false?' off':'')+'" data-tg="channels|'+esc(key)+'|react|'+(c.react===false?'1':'0')+'">😍 React '+(c.react===false?'OFF':'ON')+'</button><button class="btn d sq" data-rm="channels|'+esc(key)+'">🗑️</button></div></div>'}).join(''):'<div class="empty">Abhi koi channel add nahi hai.</div>';
+ $('gs').innerHTML=D.groups.length?D.groups.map(function(c){var key=c.jid||c.invite;
+  return '<div class="item"><div class="logo" style="width:40px;height:40px;font-size:18px">👥</div><div class="info"><div class="nm">'+esc(c.name||'Group')+'</div>'+(c.invite&&c.invite.indexOf('@')<0?'<a class="lk" href="https://chat.whatsapp.com/'+esc(c.invite)+'" target="_blank" rel="noopener">chat.whatsapp.com/'+esc(c.invite)+'</a>':'')+'<span class="xs mut" style="word-break:break-all">'+esc(c.jid||'JID resolve nahi')+'</span><div class="chips"><span class="chip g">📱 '+st.live+' numbers</span>'+(c.react===false?'<span class="chip">🚪 react band</span>':'<span class="chip gold">😍 react ON</span>')+reactChip(c)+'<span class="chip">'+esc(c.status||'')+'</span></div></div><div class="acts"><button class="btn rt'+(c.react===false?' off':'')+'" data-tg="groups|'+esc(key)+'|react|'+(c.react===false?'1':'0')+'">😍 React '+(c.react===false?'OFF':'ON')+'</button><button class="btn d sq" data-rm="groups|'+esc(key)+'">🗑️</button></div></div>'}).join(''):'<div class="empty">Abhi koi group add nahi hai.</div>';
+ $('reNums').textContent=st.live;$('reNums2').textContent=st.live;$('reTotal').textContent=st.reactsTotal;
+ var rc=D.channels.filter(function(c){return c.react!==false}).map(function(c){return['📢',c.name||'Channel','Channel',c]}).concat(D.groups.filter(function(c){return c.react!==false}).map(function(c){return['👥',c.name||'Group','Group',c]}));
+ $('rcs').innerHTML=rc.length?rc.map(function(x){return '<div class="item"><div class="logo" style="width:40px;height:40px;font-size:18px">'+x[0]+'</div><div class="info"><div class="nm">'+esc(x[1])+' <span class="chip p">'+x[2]+'</span></div><div class="chips"><span class="chip g">😍 ~'+st.live+' reactions</span>'+reactChip(x[3])+subChip(x[3])+'</div></div></div>'}).join(''):'<div class="empty">Abhi koi auto react set nahi hai.</div>';
+ $('proList').innerHTML=D.pro.length?D.pro.map(function(n){return '<div class="item"><div class="info"><div class="nm">👑 +'+esc(n)+' <span class="chip gold">PRO</span></div><div class="mut sm">Call system chalu hai</div></div><div class="acts"><button class="btn d" data-prooff="'+esc(n)+'">PRO Hatao</button></div></div>'}).join(''):'<div class="empty">Abhi koi PRO user nahi hai. Upar number likh kar PRO lagao.</div>';
+ $('fList').innerHTML=D.forced.length?D.forced.map(function(f){return '<div class="item"><div class="info"><div class="nm">🔒 '+esc(f.type)+' — '+esc(f.name||f.invite)+'</div><span class="xs mut">'+esc(f.invite)+'</span></div><div class="acts"><button class="btn d sq" data-rm="forced|'+esc(f.invite)+'">🗑️</button></div></div>'}).join(''):'<div class="empty">Forced list khali hai.</div>';
+ $('callStats').innerHTML=statCards([['📞','Calls aaj',st.callsToday,''],['📞','Calls total',st.callsTotal,''],['👑','PRO users',st.pro,'call wale'],['🧹','RAM safai',st.call?st.call.cleanups||0:0,st.call&&st.call.lastAt?'aakhri '+ago(Date.parse(st.call.lastAt)):'']]);
+ $('aaState').textContent='Auto-answer: '+(st.autoAnswer?'ON':'OFF');
+}
+function load(){return api('/api/admin/state').then(function(d){D=d;render();return d})}
+function act(p,b,msg){return post(p,b).then(function(){toast(msg,'ok');return load()}).catch(function(e){toast(e.message,'er')})}
+document.addEventListener('click',function(e){
+ var tg=e.target.closest&&e.target.closest('[data-tg]');if(tg){var a=tg.getAttribute('data-tg').split('|');act('/api/admin/toggle',{kind:a[0],key:a[1],flag:a[2],on:a[3]==='1'},'Setting badal gayi ✓');return}
+ var rm=e.target.closest&&e.target.closest('[data-rm]');if(rm){var b=rm.getAttribute('data-rm').split('|');if(confirm('Hata dein?'))act('/api/admin/remove',{kind:b[0],key:b[1]},'Hata diya ✓');return}
+ var po=e.target.closest&&e.target.closest('[data-prooff]');if(po){act('/api/admin/pro',{number:po.getAttribute('data-prooff'),on:false},'PRO hata diya');return}
+});
+$('add').onclick=function(){var l=$('link').value.trim();if(!l)return toast('Channel link likho','er');act('/api/admin/channel',{invite:l},'Channel add ho gaya ✓').then(function(){$('link').value='';go('ch')})};
+$('gadd').onclick=function(){var l=$('glink').value.trim();if(!l)return toast('Group link likho','er');var jid=l.indexOf('@g.us')>0?l:'';act('/api/admin/group',{invite:l,jid:jid,react:$('gtick').checked},'Group add ho gaya ✓').then(function(){$('glink').value='';go('gr')})};
+$('proAdd').onclick=function(){var n=$('proNum').value.trim();if(!n)return toast('Number likho','er');act('/api/admin/pro',{number:n,on:true},'PRO lag gaya 👑').then(function(){$('proNum').value=''})};
+$('fAdd').onclick=function(){var l=$('fLink').value.trim();if(!l)return toast('Invite link likho','er');act('/api/admin/forced',{type:$('fType').value,invite:l},'Forced add ho gaya ✓').then(function(){$('fLink').value=''})};
+$('aaOn').onclick=function(){act('/api/admin/settings',{autoAnswer:true},'Auto-answer ON')};
+$('aaOff').onclick=function(){act('/api/admin/settings',{autoAnswer:false},'Auto-answer OFF')};
+function say(t,c){$('msg').textContent=t||'';$('msg').className='sm '+(c||'')}
+function start(){$('loginView').classList.add('hide');$('app').classList.remove('hide');buildNav();go('dash');render();
+ clearInterval(timer);timer=setInterval(function(){load().catch(function(){})},5000)}
+function doLogin(){TOKEN=$('t').value.trim();if(!TOKEN)return say('Token likho','er');
+ $('login').disabled=true;say('⏳ Check ho raha hai…');
+ load().then(function(){try{sessionStorage.setItem('callmd_tok',TOKEN)}catch(e){}start()})
+ .catch(function(e){TOKEN='';D=null;say('❌ '+e.message,'er')}).then(function(){$('login').disabled=false})}
+$('login').onclick=doLogin;
+$('t').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
+$('logout').onclick=function(){TOKEN='';D=null;clearInterval(timer);try{sessionStorage.removeItem('callmd_tok')}catch(e){}$('app').classList.add('hide');$('loginView').classList.remove('hide');$('t').value='';say('')};
+var saved=null;try{saved=sessionStorage.getItem('callmd_tok')}catch(e){}
+if(saved){$('t').value=saved;doLogin()}
+})();
 </script></body></html>
