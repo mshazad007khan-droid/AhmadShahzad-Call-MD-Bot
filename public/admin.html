@@ -1,0 +1,26 @@
+<!doctype html><html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AhmadShahzad Call MD — Admin Panel</title><link rel="stylesheet" href="style.css"></head><body><div class="wrap">
+<h1>👑 Admin <span>Panel</span> 👑</h1><p class="sub">AhmadShahzad Call MD • PRO • Channel • Group • Forced</p>
+<div class="card"><input id="tok" type="password" placeholder="Admin Token"><button onclick="load()">Panel Kholo</button><div id="stat" class="small"></div></div>
+<div class="card"><h3>👑 PRO Users</h3><div class="row"><input id="proNum" placeholder="923001234567"><button class="alt" onclick="pro(true)">PRO Lagao</button><button onclick="pro(false)">PRO Hatao</button></div><div id="proList"></div></div>
+<div class="card"><h3>📢 Panel Channels (follow + react)</h3><input id="ch" placeholder="https://whatsapp.com/channel/xxxx"><button onclick="addCh()">Channel Add Karo</button><div id="chList"></div></div>
+<div class="card"><h3>👥 Panel Groups (react)</h3><div class="row"><input id="gcName" placeholder="Group naam"><input id="gcJid" placeholder="120363...@g.us"></div><button onclick="addGc()">Group Add Karo</button><div id="gcList"></div></div>
+<div class="card"><h3>🔒 Forced Follow / Join</h3><div class="row"><select id="fType"><option value="channel">Channel</option><option value="group">Group</option></select><input id="fLink" placeholder="Invite link"></div><button onclick="addForced()">Forced Add Karo</button><div id="fList"></div></div>
+<div class="card"><h3>📞 Auto Answer</h3><div class="row"><button class="alt" onclick="settings(true)">ON</button><button onclick="settings(false)">OFF</button></div></div>
+</div><script>
+const H=()=>({'content-type':'application/json','x-admin-token':document.getElementById('tok').value});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:H(),body:b?JSON.stringify(b):undefined});return r.json();}
+function items(el,arr,fmt,kind){document.getElementById(el).innerHTML=arr.map(x=>'<div class="item"><span>'+fmt(x)+'</span>'+(kind?'<button class="del" onclick="rem(\''+kind+'\',\''+esc(x.jid||x.invite)+'\')">Hatao</button>':'')+'</div>').join('')||'<p class="small">Khali hai</p>';}
+async function load(){const d=await api('/api/admin/state');if(d.error){document.getElementById('stat').textContent=d.error;return;}
+ document.getElementById('stat').textContent='Live sessions: '+(d.live||[]).join(', ')+' • Auto-answer: '+(d.settings.autoAnswer?'ON':'OFF');
+ items('proList',d.pro,x=>'👑 '+esc(x));items('chList',d.channels,x=>'📢 '+esc(x.name)+'<br><span class="small">'+esc(x.jid||x.invite)+' • '+esc(x.status||'')+'</span>','channels');
+ items('gcList',d.groups,x=>'👥 '+esc(x.name)+'<br><span class="small">'+esc(x.jid)+' • '+esc(x.status||'')+'</span>','groups');
+ items('fList',d.forced,x=>'🔒 '+esc(x.type)+' '+esc(x.name||x.invite));}
+async function pro(on){await api('/api/admin/pro',{number:document.getElementById('proNum').value,on});load();}
+async function addCh(){await api('/api/admin/channel',{invite:document.getElementById('ch').value});load();}
+async function addGc(){await api('/api/admin/group',{name:document.getElementById('gcName').value,jid:document.getElementById('gcJid').value});load();}
+async function addForced(){await api('/api/admin/forced',{type:document.getElementById('fType').value,invite:document.getElementById('fLink').value});load();}
+async function rem(kind,key){await api('/api/admin/remove',{kind,key});load();}
+async function settings(on){await api('/api/admin/settings',{autoAnswer:on});load();}
+</script></body></html>

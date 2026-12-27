@@ -1,0 +1,89 @@
+// Admin panel system — purane panel jaisa: channels/groups, follow, react queue, PRO, forced
+const store = require('./store');
+const { takeEmoji } = require('./emoji');
+
+const norm = (n) => String(n || '').replace(/\D/g, '');
+const isOwner = (n) => norm(n) === norm(process.env.OWNER_NUMBER || '923264931117');
+const isPro = (n) => isOwner(n) || store.get().pro.includes(norm(n));
+
+function addPro(number) { const s = store.get(); const n = norm(number); if (n && !s.pro.includes(n)) s.pro.push(n); store.save(); return s.pro; }
+function removePro(number) { const s = store.get(); s.pro = s.pro.filter((x) => x !== norm(number)); store.save(); return s.pro; }
+
+function addChannel({ invite, jid, name }) {
+  const s = store.get();
+  const found = s.channels.find((c) => (jid && c.jid === jid) || (invite && c.invite === invite));
+  if (found) { Object.assign(found, { invite: invite || found.invite, jid: jid || found.jid, name: name || found.name }); }
+  else s.channels.push({ invite: invite || '', jid: jid || '', name: name || 'Channel', follow: true, react: true, pointer: 0, status: 'added' });
+  store.save(); return s.channels;
+}
+function addGroup({ invite, jid, name }) {
+  const s = store.get();
+  const found = s.groups.find((g) => (jid && g.jid === jid) || (invite && g.invite === invite));
+  if (found) { Object.assign(found, { invite: invite || found.invite, jid: jid || found.jid, name: name || found.name }); }
+  else s.groups.push({ invite: invite || '', jid: jid || '', name: name || 'Group', react: true, pointer: 0, status: 'added' });
+  store.save(); return s.groups;
+}
+function removeTarget(kind, key) {
+  const s = store.get();
+  s[kind] = s[kind].filter((t) => t.jid !== key && t.invite !== key);
+  store.save(); return s[kind];
+}
+function addForced(type, invite, name) {
+  const s = store.get();
+  if (!s.forced.find((f) => f.invite === invite)) s.forced.push({ type, invite, name: name || invite });
+  store.save(); return s.forced;
+}
+
+// Panel channel post par sab live sessions se queue react
+async function reactChannelPost(sessions, channel, serverId) {
+  const live = sessions.liveSockets();
+  if (!live.length || !channel.react) return { done: 0 };
+  const { emojis, nextPointer } = takeEmoji(channel.pointer || 0, live.length);
+  channel.pointer = nextPointer; store.save();
+  let done = 0;
+  await Promise.all(live.map(async (sock, i) => {
+    try { await sock.newsletterReactMessage(channel.jid, String(serverId), emojis[i]); done++; } catch {}
+  }));
+  channel.status = `react ${done}/${live.length} ho gaya`;
+  store.save();
+  return { done, total: live.length };
+}
+// Panel group message par sab live sessions se queue react
+async function reactGroupMessage(sessions, group, msgKey) {
+  const live = sessions.liveSockets();
+  if (!live.length || !group.react) return { done: 0 };
+  const { emojis, nextPointer } = takeEmoji(group.pointer || 0, live.length);
+  group.pointer = nextPointer; store.save();
+  let done = 0;
+  await Promise.all(live.map(async (sock, i) => {
+    try { await sock.sendMessage(group.jid, { react: { text: emojis[i], key: msgKey } }); done++; } catch {}
+  }));
+  group.status = `react ${done}/${live.length} ho gaya`;
+  store.save();
+  return { done, total: live.length };
+}
+// Naya session connect ho to panel channels follow + forced follow/join
+async function onSessionConnected(sock) {
+  const s = store.get();
+  for (const c of s.channels) {
+    try {
+      if (!c.jid && c.invite) {
+        const meta = await sock.newsletterMetadata('invite', c.invite).catch(() => null);
+        if (meta && meta.id) { c.jid = meta.id; c.name = meta.name || c.name; }
+      }
+      if (c.jid && c.follow) { await sock.newsletterFollow(c.jid); c.status = 'follow ho raha hai'; }
+    } catch { c.status = 'follow fail, dobara try hoga'; }
+  }
+  for (const f of s.forced) {
+    try {
+      if (f.type === 'channel') {
+        const meta = await sock.newsletterMetadata('invite', f.invite).catch(() => null);
+        if (meta && meta.id) await sock.newsletterFollow(meta.id);
+      } else if (f.type === 'group') {
+        await sock.groupAcceptInvite(f.invite).catch(() => {});
+      }
+    } catch {}
+  }
+  store.save();
+}
+module.exports = { norm, isOwner, isPro, addPro, removePro, addChannel, addGroup, removeTarget, addForced, reactChannelPost, reactGroupMessage, onSessionConnected };
