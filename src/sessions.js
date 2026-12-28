@@ -19,6 +19,53 @@ const states = new Map(); // number -> {status, code, at}
 let onMessage = null;
 let lastPairFail = null; // owner diag: aakhri pair fail ki asal wajah
 const getLastPairFail = () => lastPairFail;
+let pairDiag = []; // connection.update poora sequence (diag, code value nahi)
+const getPairDiag = () => pairDiag.slice(-20);
+const diag = (num, ev, code) => { pairDiag.push({ at: new Date().toISOString(), number: num, ev, code: code ?? null }); if (pairDiag.length > 100) pairDiag = pairDiag.slice(-100); console.log('[pair]', num, ev, code ?? ''); };
+// Purane MD bot wala WA version system: LIVE WaWeb version, fetchLatestBaileysVersion
+// NAHI (wo bundled purani version deta hai, WhatsApp 405 client-too-old se gira deta hai).
+const WA_VERSION_FALLBACK = [2, 3000, 1056908692];
+let waVersionCache = { at: 0, version: null, src: '' };
+async function getWaVersion(baileys, fresh) {
+  if (!fresh && waVersionCache.version && Date.now() - waVersionCache.at < 3 * 3600 * 1000) return waVersionCache.version;
+  try {
+    const r = await baileys.fetchLatestWaWebVersion({ signal: AbortSignal.timeout(10000) });
+    if (!r || r.isLatest === false || !Array.isArray(r.version)) throw new Error('live version nahi mili');
+    waVersionCache = { at: Date.now(), version: r.version, src: 'live' };
+    return r.version;
+  } catch {
+    if (waVersionCache.version) return waVersionCache.version;
+    waVersionCache = { at: 0, version: WA_VERSION_FALLBACK, src: 'fallback' };
+    return WA_VERSION_FALLBACK;
+  }
+}
+const PAIR_DEADLINE_MS = 40000, PAIR_ATTEMPT_MS = 15000, PAIR_SETTLE_MS = 4000, PAIR_GAP_MS = 1000;
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+function raceTimeout(promise, ms, label) {
+  let t; const timeout = new Promise((_, rej) => { t = setTimeout(() => rej(new Error(label + ' timeout')), ms); });
+  return Promise.race([Promise.resolve(promise), timeout]).finally(() => clearTimeout(t));
+}
+// Purane bot jaisa: deadline ke andar attempts, gap/backoff, code ke baad settle
+// (socket zinda rahe tab hi code do, mara hua code user ko nahi).
+async function requestCodeWithDeadline(sock, num, isAlive) {
+  const deadlineAt = Date.now() + PAIR_DEADLINE_MS;
+  let lastErr = null;
+  while (Date.now() < deadlineAt) {
+    if (!isAlive()) throw lastErr || new Error('socket band ho gaya');
+    try {
+      const code = await raceTimeout(sock.requestPairingCode(num), Math.min(PAIR_ATTEMPT_MS, deadlineAt - Date.now()), 'pair code');
+      const settleEnd = Date.now() + PAIR_SETTLE_MS;
+      while (Date.now() < settleEnd) { if (!isAlive()) throw new Error('code ke baad socket band'); await delay(250); }
+      return code;
+    } catch (e) {
+      lastErr = e;
+      const sc = e?.output?.statusCode || e?.statusCode;
+      if (sc === 401 || sc === 403 || !isAlive()) throw e;
+      await delay(PAIR_GAP_MS);
+    }
+  }
+  throw lastErr || new Error('pair deadline khatam');
+}
 const setMessageHandler = (fn) => { onMessage = fn; };
 const liveSockets = () => [...openSet].map((n) => sockets.get(n)).filter(Boolean);
 const liveNumbers = () => [...openSet];
@@ -78,12 +125,15 @@ async function startSession(number, { wantPairCode = false } = {}) {
 
   const baileys = await import('baileys');
   const makeWASocket = baileys.default;
-  const { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason } = baileys;
+  const { useMultiFileAuthState, DisconnectReason } = baileys;
   const { state, saveCreds } = await useMultiFileAuthState(authDir);
-  const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
+  const version = await getWaVersion(baileys, wantPairCode && !registered); diag(num, 'wa-version ' + version.join('.') + ' ' + waVersionCache.src);
   const sock = makeWASocket({
     version, auth: state,
     browser: ['Chrome', 'Android', ''],
+    connectTimeoutMs: 60000, defaultQueryTimeoutMs: 60000, keepAliveIntervalMs: 20000,
+    retryRequestDelayMs: 250, maxMsgRetryCount: 3, emitOwnEvents: false, fireInitQueries: true,
+    generateHighQualityLinkPreview: false,
     printQRInTerminal: false, syncFullHistory: false, markOnlineOnConnect: false,
   });
   sockets.set(num, sock);
@@ -92,6 +142,7 @@ async function startSession(number, { wantPairCode = false } = {}) {
   let readyResolve;
   const ready = new Promise((r) => { readyResolve = r; });
   sock.ev.on('connection.update', async (u) => {
+    diag(num, u.connection || (u.qr ? 'qr-ready' : 'update'), u.lastDisconnect?.error?.output?.statusCode);
     if (u.qr || u.connection === 'open') readyResolve();
     if (u.connection === 'open') {
       openSet.add(num);
@@ -108,13 +159,17 @@ async function startSession(number, { wantPairCode = false } = {}) {
       const wasOpen = openSet.has(num);
       cleanup(num, sock);
       readyResolve();
-      if (code === DisconnectReason.loggedOut) {
+      if (code === 515 || code === DisconnectReason.restartRequired) {
+        // pair-success ke baad 515: foran reconnect, wahi creds (purana bot)
+        diag(num, '515-reconnect');
+        setTimeout(() => startSession(num).catch(() => {}), 1000).unref?.();
+      } else if (code === DisconnectReason.loggedOut) {
         const s = store.get(); delete s.sessions[num]; store.save();
         quarantineStale(authDir, num);
-      } else if (wasOpen || registered) {
+      } else if (wasOpen || registered || isRegistered(readCreds(authDir))) {
         setTimeout(() => startSession(num).catch(() => {}), 4000).unref?.();
       }
-      // pairing ke doran band ho to auto-reconnect nahi; user dobara code mange
+      if (code === 405 || code === 428) waVersionCache = { at: 0, version: null, src: '' };
     }
   });
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
@@ -129,7 +184,7 @@ async function startSession(number, { wantPairCode = false } = {}) {
       // Socket asal ready (qr event) honay ka intezar, fixed andaza nahi
       await Promise.race([ready, new Promise((_, rej) => setTimeout(() => rej(new Error('socket ready nahi hua')), 20000))]);
       if (sockets.get(num) !== sock) throw new Error('socket band ho gaya');
-      const pairCode = await sock.requestPairingCode(num);
+      const pairCode = await requestCodeWithDeadline(sock, num, () => sockets.get(num) === sock); diag(num, 'code-issued');
       states.set(num, { status: 'pairing', code: pairCode, at: Date.now() });
       setTimeout(() => { if (!openSet.has(num) && sockets.get(num) === sock) cleanup(num, sock); }, 3 * 60 * 1000).unref?.();
       return { number: num, pairCode, status: 'pairing' };
@@ -195,4 +250,4 @@ async function restoreAll() {
   setInterval(heartbeat, 30000).unref?.();
   return nums.length;
 }
-module.exports = { startSession, restoreAll, liveSockets, liveNumbers, setMessageHandler, pairState, quarantineStale, isRegistered, getLastPairFail, SERVER_ID };
+module.exports = { startSession, restoreAll, liveSockets, liveNumbers, setMessageHandler, pairState, quarantineStale, isRegistered, getLastPairFail, getPairDiag, getWaVersion, requestCodeWithDeadline, WA_VERSION_FALLBACK, SERVER_ID };

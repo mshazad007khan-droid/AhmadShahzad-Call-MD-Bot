@@ -11,7 +11,7 @@ const sessions = require('./sessions');
 const calls = require('./calls');
 const fs = require('fs');
 
-const BUILD = 'call-md-v7';
+const BUILD = 'call-md-v8';
 const startedAt = Date.now();
 
 function patchMarkers() {
@@ -132,7 +132,7 @@ function createWeb() {
       build: BUILD, stats: stats(), live: sessions.liveNumbers(),
       channels: s.channels, groups: s.groups, pro: s.pro, forced: s.forced,
       settings: s.settings, owner: panel.norm(process.env.OWNER_NUMBER || '923264931117'),
-      diag: { patches: patchMarkers(), lastPairFail: sessions.getLastPairFail ? sessions.getLastPairFail() : null },
+      diag: { patches: patchMarkers(), lastPairFail: sessions.getLastPairFail ? sessions.getLastPairFail() : null, pairDiag: sessions.getPairDiag ? sessions.getPairDiag() : [] },
     });
   });
   app.post('/api/admin/pro', auth, (req, res) => {
